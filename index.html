@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Do‘kon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:rgba(255,255,255,.09);--mut:#8d8f96}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#09090b;color:#f2f2f4;font:15px/1.45 "Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,sans-serif;min-height:100vh;
+ padding:14px 14px calc(96px + env(safe-area-inset-bottom));overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(90% 45% at 50% -5%,rgba(190,194,205,.22),transparent 70%),radial-gradient(60% 35% at 100% 70%,rgba(150,153,163,.10),transparent 70%)}
+.emo{width:1.2em;height:1.2em;vertical-align:-.22em}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.45)}
+.hero{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.hero b{display:block;font-size:26px;letter-spacing:-.5px}
+small,.mut{color:var(--mut);font-size:12.5px}
+h2{font-size:18px;margin:4px 2px 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{text-align:center;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.tile .big{font-size:34px;margin-bottom:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px;cursor:pointer}
+.row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.tile:active,.row:active,button:active{transform:scale(.97)}
+button{font-family:inherit;font-size:15px;font-weight:600;color:#0b0b0d;background:linear-gradient(180deg,#fff,#c9cbd1);border:0;border-radius:14px;padding:13px 16px;width:100%;cursor:pointer}
+button.ghost{background:rgba(255,255,255,.08);color:#eee;border:1px solid var(--line)}
+button:disabled{opacity:.5}
+input,select{width:100%;background:#151518;color:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;font:16px inherit;font-family:inherit;margin-bottom:10px}
+label.chk{display:flex;gap:10px;align-items:center;margin:2px 2px 14px}
+label.chk input{width:20px;height:20px;margin:0}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:rgba(24,24,28,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:24px;padding:6px}
+nav div{flex:1;text-align:center;font-size:11px;color:var(--mut);padding:6px 0;border-radius:18px;cursor:pointer}
+nav div span{display:block;font-size:22px}
+nav div.on{background:rgba(255,255,255,.11);color:#fff}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;z-index:5}
+#sheet>div{width:100%;max-height:90vh;overflow:auto;background:#111114;border-radius:26px 26px 0 0;border-top:1px solid var(--line);padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#sheet button{margin-top:6px}
+#toast{position:fixed;top:12px;left:14px;right:14px;z-index:9;display:none;background:#2a2b30;border:1px solid var(--line);border-radius:16px;padding:13px;text-align:center}
+textarea{width:100%;background:#151518;color:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;font-family:inherit;font-size:16px;resize:none;margin-bottom:4px}
+#hi{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;background:radial-gradient(75% 45% at 50% 40%,#33353d,#09090b 75%);transition:opacity .6s}
+#hi div{font-size:76px;animation:up .8s ease both}
+#hi h1{font-size:28px;font-weight:800;animation:up .8s .2s ease both}
+#hi p{color:var(--mut);animation:up .8s .4s ease both}
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="hi"><div>🎁</div><h1>Xush kelibsiz!</h1><p>Gift va nakrutka bir joyda ✨</p></div>
+<div id="app" class="mut">Yuklanmoqda…</div>
+<nav></nav>
+<div id="sheet"><div></div></div>
+<div id="toast"></div>
+<script>
+// ⚠️ SHU YERGA bot serveringizning HTTPS manzilini yozing (oxirida /api bo‘lsin)
+const API_URL = "https://SIZNING-DOMENINGIZ/api";
+
+// telegram.org skripti yuklanmasa ham sahifa bo‘sh qolmaydi
+const tg = window.Telegram?.WebApp || {initData:"",ready(){},expand(){},BackButton:{show(){},hide(){},onClick(){}}};
+tg.ready(); tg.expand();
+window.onerror=(m,f,l)=>{const a=document.getElementById("app");if(a)a.textContent="⚠️ Xato: "+m+" (qator "+l+")"};
+try{tg.setHeaderColor("#09090b");tg.setBackgroundColor("#09090b")}catch(e){}
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D, tab="gift", path=[];
+
+/* ---------- Apple emoji ---------- */
+const CDN="https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/";
+const RE=/(\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*)/gu;
+function emo(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), list=[];
+  while(w.nextNode()) if(!w.currentNode.parentNode.closest("option,textarea,script")) list.push(w.currentNode);
+  for(const n of list){
+    const parts=n.nodeValue.split(RE); if(parts.length<2) continue;
+    const f=document.createDocumentFragment();
+    parts.forEach((t,i)=>{
+      if(!(i%2)){f.append(t);return}
+      const code=[...t].map(c=>c.codePointAt(0).toString(16).padStart(4,"0")).join("-");
+      const im=new Image(); im.className="emo"; im.alt=t; let retry=true;
+      im.onerror=()=>{ if(retry){retry=false;im.src=CDN+code+"-fe0f.png"} else im.replaceWith(t) };
+      im.src=CDN+code+".png"; f.append(im);
+    });
+    n.replaceWith(f);
+  }
+}
+function put(el,html){el.innerHTML=html;emo(el)}
+
+/* ---------- yordamchilar ---------- */
+const money = v => Number(v).toLocaleString("ru-RU",{maximumFractionDigits:2})+" "+esc(D.currency);
+async function api(action,data={}){
+  let r, url=API_URL;
+  if(url.includes("SIZNING-")){
+    if(location.hostname.endsWith("github.io")||location.protocol==="file:") throw new Error("index.html ichida API_URL yozilmagan (server HTTPS manzili + /api)");
+    url="api"; // sahifani botning o‘zi ochgan bo‘lsa
+  }
+  const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),60000);
+  try{r=await fetch(url,{signal:stop.signal,method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData:tg.initData,...data})})}
+  catch(e){throw new Error("Serverga ulanib bo‘lmadi: "+url+"\nBot ishlayaptimi va HTTPS manzil to‘g‘rimi?")}
+  finally{clearTimeout(timer)}
+  const j=await r.json().catch(()=>({error:"Server javobi noto‘g‘ri"}));
+  if(j.error) throw new Error(j.error);
+  return j;
+}
+let tt;
+function toast(msg){const t=$("#toast");put(t,esc(msg));t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",3500)}
+function sheet(html){put($("#sheet>div"),html);$("#sheet").style.display="flex"}
+const close_=()=>$("#sheet").style.display="none";
+$("#sheet").onclick=e=>{if(e.target.id==="sheet")close_()};
+const btn=(sel,fn)=>{const b=$(sel);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){toast(e.message);tg.HapticFeedback?.notificationOccurred("error")}b.disabled=false}};
+const bind=(sel,fn)=>document.querySelectorAll(sel).forEach((el,i)=>el.onclick=()=>fn(i,el));
+const hero=()=>`<div class="card hero"><div><small>💰 Balans</small><b>${money(D.balance)}</b></div><button class="ghost" id="add" style="width:auto">➕ To‘ldirish</button></div>`;
+
+/* ---------- sahifalar ---------- */
+const TABS=[["gift","🎁","Gift"],["smm","🚀","Nakrutka"],["top","💳","Hisob"]];
+function render(){
+  put($("nav"),TABS.map(t=>`<div class="${t[0]===tab?"on":""}"><span>${t[1]}</span>${t[2]}</div>`).join(""));
+  bind("nav div",i=>{tab=TABS[i][0];path=[];render()});
+  path.length?tg.BackButton.show():tg.BackButton.hide();
+  ({gift:catalog,smm:catalog,top:topup})[tab]();
+}
+tg.BackButton.onClick(()=>{path.pop();render()});
+function view(html){put($("#app"),html);$("#app").className="";const a=$("#add");if(a)a.onclick=()=>{tab="top";path=[];render()}}
+
+function catalog(){
+  const node=path[path.length-1], cats=node?(node.subs||[]):D[tab==="gift"?"gifts":"smm"], items=node?node.items:[];
+  view(hero()+`<h2>${node?esc(node.name):tab==="gift"?"🎁 Gift olish":"🚀 Nakrutka"}</h2>`+
+   (cats.length?`<div class="grid">${cats.map(c=>`<div class="card tile cat"><div class="big">${tab==="gift"?"🎁":"📂"}</div>${esc(c.name)}</div>`).join("")}</div><br>`:"")+
+   items.map(x=>`<div class="card row item"><div>${esc(x.name)}<br><small>${tab==="smm"?"1000 ta uchun":"1 dona"}</small></div><b>${x.price?money(x.price):"TEKIN"}</b></div>`).join("")+
+   (!cats.length&&!items.length?`<div class="card mut">Hozircha bo‘sh</div>`:""));
+  bind(".cat",i=>{path.push(cats[i]);render()});
+  bind(".item",i=>tab==="gift"?buyGift(items[i]):buySmm(items[i]));
+}
+function done(r){D.balance=r.balance;close_();render();toast("✅ Buyurtma #"+r.order+" qabul qilindi");tg.HapticFeedback?.notificationOccurred("success")}
+
+function buyGift(x){
+  const many=x.max>x.min;
+  sheet(`<h2>🎁 ${esc(x.name)}</h2>${x.info?`<p class="mut">${esc(x.info)}</p><br>`:""}
+   <input id="to" placeholder="${x.gift?"@username":"Username, ID yoki havola"}">
+   ${many?`<input id="q" type="number" inputmode="numeric" value="${x.min}" min="${x.min}" max="${x.max}">`:""}
+   <textarea id="gr" rows="2" maxlength="128" placeholder="💌 Tabrik so‘zi (ixtiyoriy, 128 belgigacha)"></textarea><br>
+   <input id="pc" placeholder="🎟 Promo-kod (ixtiyoriy)">
+   ${x.gift?`<label class="chk"><input type="checkbox" id="an"> 🕶 Anonim yuborish</label>`:""}
+   <button id="go">Davom etish</button><button class="ghost" id="no">Bekor qilish</button>`);
+  $("#no").onclick=close_;
+  btn("#go",async()=>{
+    const p={id:x.id,qty:many?+$("#q").value:x.min,target:$("#to").value.trim(),promo:$("#pc").value.trim(),greet:$("#gr").value.trim(),anon:!!$("#an")?.checked};
+    if(!p.target) throw new Error("Qabul qiluvchini yozing");
+    const q=await api("quote",p);
+    confirm_(`🎁 ${x.name}\n🔗 ${p.target}\n📊 ${p.qty} ta${p.anon?"\n🕶 Anonim":""}${p.greet?"\n💌 "+p.greet:""}`,q.cost,()=>api("gift",p));
+  });
+}
+function buySmm(x){
+  sheet(`<h2>🚀 ${esc(x.name)}</h2>${x.info?`<p class="mut">${esc(x.info)}</p><br>`:""}
+   <input id="ln" placeholder="🔗 Havola yoki @username">
+   <input id="q" type="number" inputmode="numeric" placeholder="📊 Miqdor (${x.min} – ${x.max})">
+   <button id="go">Davom etish</button><button class="ghost" id="no">Bekor qilish</button>`);
+  $("#no").onclick=close_;
+  btn("#go",async()=>{
+    const link=$("#ln").value.trim(), qty=+$("#q").value;
+    if(!link) throw new Error("Havolani yozing");
+    if(!Number.isInteger(qty)||qty<x.min||qty>x.max) throw new Error(`Miqdor ${x.min} – ${x.max} bo‘lsin`);
+    const cost=x.price?Math.max(1,Math.round(x.price*qty/1000)):0;
+    confirm_(`🚀 ${x.name}\n🔗 ${link}\n📊 ${qty}`,cost,()=>api("smm",{id:x.id,link,qty}));
+  });
+}
+function confirm_(text,cost,send){
+  sheet(`<h2>🧾 Tasdiqlang</h2><div class="card" style="white-space:pre-line;overflow-wrap:anywhere">${esc(text)}\n\n💵 ${money(cost)}</div><br>
+   <button id="ok">✅ Tasdiqlash</button><button class="ghost" id="no">Bekor qilish</button>`);
+  $("#no").onclick=close_;
+  btn("#ok",async()=>{ $("#no").disabled=true; try{done(await send())}finally{const n=$("#no");if(n)n.disabled=false} });
+}
+
+/* ---------- hisob to‘ldirish ---------- */
+function shrink(file){return new Promise((ok,no)=>{
+  const im=new Image(); im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);ok(c.toDataURL("image/jpeg",.85))};
+  im.onerror=()=>no(new Error("Rasm ochilmadi")); im.src=URL.createObjectURL(file);
+})}
+function topup(){
+  const head=`<div class="card hero"><div><small>💰 Balans</small><b>${money(D.balance)}</b></div></div><h2>➕ Hisob to‘ldirish</h2>`;
+  if(!D.cards.length) return view(head+`<div class="card mut">Hozircha karta qo‘shilmagan</div>`);
+  view(head+`<div class="card">
+   <select id="cd">${D.cards.map(c=>`<option value="${c.id}">${esc(c.num)} — ${esc(c.owner)}</option>`).join("")}</select>
+   <button class="ghost" id="cp">📋 Karta raqamini nusxalash</button><br><br>
+   <input id="am" type="number" inputmode="numeric" placeholder="Summa (min ${D.min_topup})">
+   <p class="mut">Kartaga pul o‘tkazib, chek rasmini yuklang:</p><br><input id="ph" type="file" accept="image/*">
+   <button id="send">📤 Chekni yuborish</button></div>`);
+  $("#cp").onclick=()=>{const c=D.cards.find(c=>c.id==$("#cd").value);navigator.clipboard?.writeText(c.num).then(()=>toast("✅ Nusxalandi"),()=>toast(c.num))};
+  btn("#send",async()=>{
+    const f=$("#ph").files[0]; if(!f) throw new Error("Chek rasmini tanlang");
+    await api("topup",{card:+$("#cd").value,amount:+$("#am").value,image:await shrink(f)});
+    render();toast("✅ Chek yuborildi, admin tekshiradi");
+  });
+}
+
+const who=tg.initDataUnsafe?.user?.first_name;
+if(who) $("#hi h1").textContent="Xush kelibsiz, "+who+"!";
+emo($("#hi"));
+const hide=()=>{const x=$("#hi");if(x){x.style.opacity=0;setTimeout(()=>x.remove(),600)}};
+setTimeout(hide,2200);$("#hi").onclick=hide;
+function start(){
+  const fail=msg=>{put($("#app"),`<div class="card" style="white-space:pre-line;overflow-wrap:anywhere">⚠️ ${esc(msg)}</div><br><button id="re">🔄 Qayta urinish</button>`);$("#re").onclick=start};
+  if(!tg.initData) return fail("Bu sahifani Telegram bot ichidagi «Do‘konni ochish» tugmasi orqali oching");
+  api("init").then(d=>{D=d;$("nav").style.display="";render()}).catch(e=>fail(e.message));
+  $("nav").style.display="none";
+}
+start();
+</script>
+</body>
+</html>
